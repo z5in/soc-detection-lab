@@ -6,10 +6,14 @@ Two virtualized labs built to practice blue-team detection engineering with Splu
 <!-- Add diagram: screenshots/lab-setup/architecture.png -->
 ![Lab architecture](screenshots/lab-setup/architecture.png)
 
-| Lab | Systems | Purpose |
+| System | IP | Role |
 |---|---|---|
-| Home lab | Windows 10 (Sysmon + Splunk forwarder), Kali Linux, Splunk Enterprise | Process-creation detections |
-| AD lab | 1 domain controller, 2 Windows clients, Kali, Splunk | Authentication and account-change detections |
+| Splunk server | 192.168.10.10 | Splunk Enterprise, receives forwarded logs |
+| Active Directory | 192.168.10.7 | Domain controller (`domain.test`), Universal Forwarder + Sysmon |
+| Victim (Windows 10) | DHCP | Universal Forwarder, Sysmon, Atomic Red Team |
+| Kali Linux (attacker) | 192.168.10.250 | Crowbar, Metasploit |
+
+Network: 192.168.10.0/24 behind a virtual switch and router.
 
 VirtualBox snapshots were used to reset both labs between tests.
 
@@ -33,23 +37,32 @@ See [docs/mitre-mapping.md](docs/mitre-mapping.md) for the full table.
 | 13 | [User added to privileged group](detections/windows-security/13_user_added_to_privileged_group.spl) | T1098  | High |
 | 14 | [Scheduled task created](detections/windows-security/14_scheduled_task_created.spl) | T1053.005  | Medium |
 
-## Project 1: Sysmon detections (rules 1-8)
-**Attack simulated:** <!-- e.g. Metasploit payload spawning PowerShell -->
-**Log produced:** Sysmon Event ID 1
-**Detection:** <!-- rule number and what it looks for -->
+## AD & Atomic Red Team lab (rules 9-14)
 
-![Sysmon events in Splunk](screenshots/attack-simulations/sysmon-events.png)
-![Alert result](screenshots/alerts/rule03-encoded-powershell.png)
+**Environment:** Splunk Enterprise 10.x collecting Sysmon and Windows Security logs into `index=endpoint` (about 78k events: Sysmon, Security, System, Application). Domain `domain.test` with OUs for Finance, HR, IT and Marketing.
 
-## Project 2: AD and Atomic Red Team (rules 9-14)
-| Atomic test | Technique | Event ID | Rule |
-|---|---|---|---|
-| Brute force / spraying | T1110, T1110.003 | 4625 | 9, 10, 11 |
-| Create domain account | T1136.002 | 4720 | 12 |
-| Add user to admin group | T1098 | 4728/4732 | 13 |
-| Scheduled task persistence | T1053.005 | 4698 | 14 |
+![Splunk data sources](screenshots/lab-setup/splunk-data-sources.png)
+![Active Directory Users and Computers](screenshots/lab-setup/ad-users-and-ous.png)
 
-![Password spray alert](screenshots/alerts/rule10-spray.png)
+### Brute force over RDP: T1110 (Event ID 4625)
+Kali ran `crowbar -b rdp` with a password list against the Windows target; the target logged 43 failed network logons (Logon Type 3) from the Kali host. The detection groups failures by source and time window ([rule 9](detections/windows-security/09_brute_force.spl)).
+
+![Crowbar RDP brute force](screenshots/attack-simulations/crowbar-rdp-bruteforce.png)
+![4625 failed logons in Splunk](screenshots/alerts/4625-brute-force.png)
+
+### Account creation: T1136 (Event ID 4720)
+Ran Atomic Red Team `T1136.002` from PowerShell, then searched Splunk for Event ID 4720 to see who created which account ([rule 12](detections/windows-security/12_new_domain_account_created.spl)).
+
+![Atomic Red Team T1136.002](screenshots/attack-simulations/atomic-t1136-002.png)
+![4720 account created in Splunk](screenshots/alerts/4720-account-created.png)
+
+### Privilege escalation: T1098 (Event ID 4732)
+Detection of accounts added to a privileged group ([rule 13](detections/windows-security/13_user_added_to_privileged_group.spl)).
+
+![4732 added to Administrators](screenshots/alerts/4732-admin-group-add.png)
+
+## Sysmon detections (rules 1-8)
+<!-- TODO: add screenshots of the Sysmon process-creation searches and the PowerShell/cmd test -->
 
 ## False positives and tuning
 <!-- Write 3-4 real notes from your testing, e.g. thresholds you changed and why. -->
