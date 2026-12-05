@@ -1,0 +1,2 @@
+index=endpoint sourcetype="WinEventLog:Security" EventCode=4698
+| table _time host Subject_Account_Name Task_Name

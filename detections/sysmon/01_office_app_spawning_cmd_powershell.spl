@@ -1,0 +1,10 @@
+// Rule 1: Office app spawning cmd/PowerShell
+// MITRE ATT&CK: T1059.003, T1059.001
+// Data source: Sysmon Event ID 1
+// Severity: High
+// Alert: schedule every 5 min, trigger when results > 0
+
+index=endpoint sourcetype="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
+(ParentImage="*\\winword.exe" OR ParentImage="*\\excel.exe" OR ParentImage="*\\powerpnt.exe" OR ParentImage="*\\outlook.exe")
+(Image="*\\cmd.exe" OR Image="*\\powershell.exe")
+| table _time host User ParentImage Image CommandLine
