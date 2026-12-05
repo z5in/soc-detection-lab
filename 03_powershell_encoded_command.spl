@@ -1,0 +1,9 @@
+// Rule 3: PowerShell encoded command
+// MITRE ATT&CK: T1059.001
+// Data source: Sysmon Event ID 1
+// Severity: High
+// Alert: schedule every 5 min, trigger when results > 0
+
+index=endpoint sourcetype="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1 Image="*\\powershell.exe"
+(CommandLine="* -enc *" OR CommandLine="* -EncodedCommand *" OR CommandLine="* -e *")
+| table _time host User ParentImage CommandLine

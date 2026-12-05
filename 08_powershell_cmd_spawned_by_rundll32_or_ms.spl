@@ -1,0 +1,10 @@
+// Rule 8: PowerShell/cmd spawned by rundll32 or mshta
+// MITRE ATT&CK: T1218, T1059
+// Data source: Sysmon Event ID 1
+// Severity: High
+// Alert: schedule every 5 min, trigger when results > 0
+
+index=endpoint sourcetype="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
+(ParentImage="*\\rundll32.exe" OR ParentImage="*\\mshta.exe" OR ParentImage="*\\wscript.exe")
+(Image="*\\powershell.exe" OR Image="*\\cmd.exe")
+| table _time host User ParentImage Image CommandLine

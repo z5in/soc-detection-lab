@@ -1,0 +1,11 @@
+// Rule 5: Reconnaissance command burst
+// MITRE ATT&CK: T1033, T1082, T1087
+// Data source: Sysmon Event ID 1
+// Severity: Medium
+// Alert: schedule every 5 min, trigger when results > 0
+
+index=endpoint sourcetype="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
+(Image="*\\whoami.exe" OR Image="*\\systeminfo.exe" OR Image="*\\ipconfig.exe" OR Image="*\\net.exe" OR Image="*\\net1.exe" OR Image="*\\nltest.exe")
+| bin _time span=5m
+| stats dc(Image) as distinct_tools values(CommandLine) as commands by _time host User
+| where distinct_tools >= 3

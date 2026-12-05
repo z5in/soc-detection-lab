@@ -1,0 +1,9 @@
+// Rule 2: Unauthorized cmd.exe launched by non-standard parent
+// MITRE ATT&CK: T1059.003
+// Data source: Sysmon Event ID 1
+// Severity: Medium
+// Alert: schedule every 5 min, trigger when results > 0
+
+index=endpoint sourcetype="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1 Image="*\\cmd.exe"
+NOT (ParentImage="*\\explorer.exe" OR ParentImage="*\\cmd.exe" OR ParentImage="*\\powershell.exe" OR ParentImage="*\\services.exe")
+| stats count values(CommandLine) as commands by host User ParentImage

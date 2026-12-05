@@ -1,0 +1,5 @@
+index=endpoint sourcetype="WinEventLog:Security" (EventCode=4728 OR EventCode=4732 OR EventCode=4756)
+  (Group_Name="Domain Admins" OR Group_Name="Enterprise Admins" OR Group_Name="Schema Admins"
+   OR Group_Name="Administrators" OR Group_Name="Account Operators" OR Group_Name="Backup Operators")
+| eval added_by=mvindex(Account_Name,0), member=mvindex(Account_Name,1)
+| table _time host EventCode added_by member Group_Name

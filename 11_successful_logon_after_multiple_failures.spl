@@ -1,0 +1,6 @@
+index=endpoint sourcetype="WinEventLog:Security" (EventCode=4625 OR EventCode=4624)
+| eval target=mvindex(Account_Name,-1), outcome=if(EventCode=4625,"fail","success")
+| sort 0 target _time
+| streamstats time_window=10m count(eval(outcome="fail")) as prior_fails by target
+| where outcome="success" AND prior_fails >= 5
+| table _time host target Source_Network_Address prior_fails

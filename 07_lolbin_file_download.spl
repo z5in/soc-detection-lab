@@ -1,0 +1,9 @@
+// Rule 7: LOLBin file download
+// MITRE ATT&CK: T1105
+// Data source: Sysmon Event ID 1
+// Severity: High
+// Alert: schedule every 5 min, trigger when results > 0
+
+index=endpoint sourcetype="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
+((Image="*\\certutil.exe" AND (CommandLine="*urlcache*" OR CommandLine="*-split*")) OR (Image="*\\bitsadmin.exe" AND CommandLine="*/transfer*"))
+| table _time host User CommandLine

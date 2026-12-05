@@ -1,0 +1,5 @@
+index=endpoint sourcetype="WinEventLog:Security" EventCode=4625
+| eval target=mvindex(Account_Name,-1)
+| bin _time span=5m
+| stats count as failures dc(target) as users values(target) as accounts by _time Source_Network_Address host
+| where failures >= 10 AND users <= 2
